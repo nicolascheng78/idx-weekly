@@ -1,1 +1,89 @@
-[]
+[
+  {
+    "id": "2026-11-30",
+    "start": "2026-11-30",
+    "end": "2026-12-04",
+    "notes": "Compiled from published KSEI cash-dividend notices. Not all market events are covered. No live quotes or AI analysis.",
+    "checks": [],
+    "items": [
+      {
+        "id": "ksei-b645d9569323b6",
+        "date": "2026-12-01",
+        "category": "dividend",
+        "ticker": "ADRO",
+        "title": "ADRO · Cash dividend notice",
+        "status": "new",
+        "fact": "KSEI published a cash dividend schedule for ADRO. Reference: KSEI-29275/JKU/1226.",
+        "analysis": "",
+        "why": "Check the official notice for the amount and applicable market dates.",
+        "source": "KSEI",
+        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+      },
+      {
+        "id": "ksei-7014e8d5b60f2f",
+        "date": "2026-12-01",
+        "category": "dividend",
+        "ticker": "DVLA",
+        "title": "DVLA · Cash dividend notice",
+        "status": "new",
+        "fact": "KSEI published a cash dividend schedule for DVLA. Reference: KSEI-29277/JKU/1226.",
+        "analysis": "",
+        "why": "Check the official notice for the amount and applicable market dates.",
+        "source": "KSEI",
+        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+      },
+      {
+        "id": "ksei-81eac548a733de",
+        "date": "2026-12-02",
+        "category": "dividend",
+        "ticker": "BNGA",
+        "title": "BNGA · Cash dividend notice",
+        "status": "new",
+        "fact": "KSEI published a cash dividend schedule for BNGA. Reference: KSEI-29374/JKU/1226.",
+        "analysis": "",
+        "why": "Check the official notice for the amount and applicable market dates.",
+        "source": "KSEI",
+        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+      },
+      {
+        "id": "ksei-d667cc5e7869fc",
+        "date": "2026-12-03",
+        "category": "dividend",
+        "ticker": "BLES",
+        "title": "BLES · Cash dividend notice",
+        "status": "new",
+        "fact": "KSEI published a cash dividend schedule for BLES. Reference: KSEI-29499/JKU/1226.",
+        "analysis": "",
+        "why": "Check the official notice for the amount and applicable market dates.",
+        "source": "KSEI",
+        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+      },
+      {
+        "id": "ksei-e60c1db5defa7e",
+        "date": "2026-12-04",
+        "category": "dividend",
+        "ticker": "JASS",
+        "title": "JASS · Cash dividend notice",
+        "status": "new",
+        "fact": "KSEI published a cash dividend schedule for JASS. Reference: KSEI-29596/JKU/1226.",
+        "analysis": "",
+        "why": "Check the official notice for the amount and applicable market dates.",
+        "source": "KSEI",
+        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+      },
+      {
+        "id": "ksei-aa9ed311c9e92e",
+        "date": "2026-12-04",
+        "category": "dividend",
+        "ticker": "UNVR",
+        "title": "UNVR · Cash dividend notice",
+        "status": "new",
+        "fact": "KSEI published a cash dividend schedule for UNVR. Reference: KSEI-29594/JKU/1226.",
+        "analysis": "",
+        "why": "Check the official notice for the amount and applicable market dates.",
+        "source": "KSEI",
+        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+      }
+    ]
+  }
+]
