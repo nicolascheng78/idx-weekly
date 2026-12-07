@@ -2,6 +2,6 @@
 
 A static migration of the Skyline design. Open the latest and earlier archived Indonesian market briefings, use the watchlist and valuation tools, and keep personal edits on this browser.
 
-GitHub Pages serves this repository's root. No build, account sign-in, ChatGPT, server API, live data feed, or scheduled deployment job is required. Published market data are historical snapshots from the original preview, not current market information. Personal holdings are empty on a fresh load; any entries added are stored only in the browser and are not sent to a server.
+GitHub Pages serves this repository's root. The website needs no account, ChatGPT, server API, or live quote feed. A GitHub Actions workflow collects official KSEI cash-dividend notices every Friday at 19:37 WIB (12:37 UTC), validates the entries, and publishes them to Pages without manual review. An empty or unreachable source never removes the last available archive. Published market data are historical snapshots from the original preview, not current market information. Personal holdings are empty on a fresh load; any entries added are stored only in the browser and are not sent to a server.
 
-To review locally, run `python3 -m http.server 8000` from this directory. Future editions and data sources are intentionally out of scope for this migration.
+To review locally, run `python3 -m http.server 8000` from this directory. Run the Update and deploy IDX Weekly workflow manually with refresh enabled to update outside the weekly schedule. Disable the workflow to pause automation. Auth and cloud sync are not enabled.

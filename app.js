@@ -270,7 +270,16 @@ function idxPriceResponse(request, ticker) {
       catch{return json({error:'Your browser could not save changes locally. The last saved copy was not changed.'},507);}
       return json({revision:revision+1});
     }
-    if(path==='/weekly-editions.json') return json(publicEditions);
+    if(path==='/weekly-editions.json'){
+      try {
+        const response=await globalThis.fetch(new URL('./data/automated-editions.json',import.meta.url));
+        if(response.ok){
+          const editions=await response.json();
+          if(Array.isArray(editions))return json([...publicEditions,...editions]);
+        }
+      }catch{}
+      return json(publicEditions);
+    }
     if(path==='/api/idx-stocks') return json(catalog);
     const ticker=path.split('/').at(-1);
     if(path.startsWith('/api/idx-price/')) return idxPriceResponse(request,ticker);
@@ -444,7 +453,7 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',queue
 function render() {
   briefingObserver?.disconnect();
   const session = connection==='ready' ? 'On this browser' : connection==='loading' ? 'Opening archive…' : 'Storage disconnected';
-  shell.innerHTML = '<header class="masthead"><a href="#briefing" class="brand" data-view="briefing"><img class="brand-logo" src="./assets/idx-weekly-logo.webp" alt="IDX Weekly" width="640" height="140"></a><button class="icon-button mobile-menu" type="button" data-action="mobile" aria-label="Open menu" aria-expanded="'+mobileOpen+'">'+icon('menu')+'</button><nav class="'+(mobileOpen?'mobile-open':'')+'" aria-label="Primary navigation">'+sections.map(([key,label])=>'<a href="#'+key+'" data-view="'+key+'" class="nav-link '+(key===view?'active':'')+'" '+(key===view?'aria-current="page"':'')+'>'+label+'<span class="nav-indicator" aria-hidden="true"></span></a>').join('')+'</nav><div class="mast-account"><span class="zone"><i></i>'+session+'</span>'+'</div></header><main id="main" class="'+(view==='briefing'?'briefing-page':'inner-page')+'">'+(connection==='error'?'<div class="warning">Storage is unavailable. <button type="button" data-action="retry">Try again</button></div>':'')+({briefing,watchlist,portfolio,valuation,settings}[view])()+'<aside class="archive-notice" aria-label="Data status">Historical archive · The included editions and quotes are dated snapshots, not a live feed. Valuation outputs are illustrative, not investment advice.</aside></main>';
+  shell.innerHTML = '<header class="masthead"><a href="#briefing" class="brand" data-view="briefing"><img class="brand-logo" src="./assets/idx-weekly-logo.webp" alt="IDX Weekly" width="640" height="140"></a><button class="icon-button mobile-menu" type="button" data-action="mobile" aria-label="Open menu" aria-expanded="'+mobileOpen+'">'+icon('menu')+'</button><nav class="'+(mobileOpen?'mobile-open':'')+'" aria-label="Primary navigation">'+sections.map(([key,label])=>'<a href="#'+key+'" data-view="'+key+'" class="nav-link '+(key===view?'active':'')+'" '+(key===view?'aria-current="page"':'')+'>'+label+'<span class="nav-indicator" aria-hidden="true"></span></a>').join('')+'</nav><div class="mast-account"><span class="zone"><i></i>'+session+'</span>'+'</div></header><main id="main" class="'+(view==='briefing'?'briefing-page':'inner-page')+'">'+(connection==='error'?'<div class="warning">Storage is unavailable. <button type="button" data-action="retry">Try again</button></div>':'')+({briefing,watchlist,portfolio,valuation,settings}[view])()+'<aside class="archive-notice" aria-label="Data status">Archive &amp; official notices · Weekly updates cover KSEI cash-dividend notices. Quotes are historical snapshots, not a live feed. Valuation outputs are illustrative, not investment advice.</aside></main>';
   for (const panel of shell.querySelectorAll('details')) {
     panel.classList.add('motion-disclosure');
     const summary = panel.querySelector(':scope > summary');

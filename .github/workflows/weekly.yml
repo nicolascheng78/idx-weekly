@@ -1,0 +1,63 @@
+name: Update and deploy IDX Weekly
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '37 12 * * 5'
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Fetch and publish official notices for the latest week
+        required: false
+        type: boolean
+        default: true
+concurrency:
+  group: idx-weekly-production
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Collect, validate and save official notices
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh)
+        run: |
+          python3 scripts/update_editions.py
+          if ! git diff --quiet -- data/automated-editions.json; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add data/automated-editions.json
+            git commit -m 'Publish weekly KSEI notice archive'
+            git push origin HEAD:main
+          fi
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Stage public files only
+        run: |
+          mkdir public
+          cp index.html style.css app.js .nojekyll public/
+          cp -r assets data public/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
