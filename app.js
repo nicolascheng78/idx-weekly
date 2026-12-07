@@ -361,7 +361,6 @@ const statusLabel = {new:'Unreviewed',monitor:'Monitor',reviewed:'Reviewed'};
 const sections = [['briefing','Weekly briefing','grid'],['watchlist','Watchlist','watch'],['portfolio','Portfolio','brief'],['valuation','Valuation lab','chart'],['settings','Settings','sliders']];
 let data = structuredClone(seed), revision = 0, connection = 'loading', saving = false;
 let view = 'briefing', category = 'all', filter = 'all', selected = '';
-let heroSeen = false;
 let compareOpen = false, mobileOpen = false, valuationTab = 'dcf', holdingSelected = '', toastTimer;
 
 const shell = $('#shell'), dialog = $('#dialog');
@@ -384,7 +383,6 @@ function notify(message) {
 
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const revealEase = 'cubic-bezier(.22,1,.36,1)';
-let briefingObserver;
 
 function reveal(selector, {distance=12, duration=420, stagger=45, opacity=.38}={}) {
   if (prefersReducedMotion()) return;
@@ -395,50 +393,20 @@ function reveal(selector, {distance=12, duration=420, stagger=45, opacity=.38}={
     );
   });
 }
-function revealBriefingOnScroll() {
-  if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;
-  briefingObserver = new IntersectionObserver((entries,observer)=>{
-    for (const {target,isIntersecting} of entries) {
-      if (!isIntersecting) continue;
-      observer.unobserve(target);
-      target.animate([{opacity:.48,translate:'0 17px'},{opacity:1,translate:'0 0'}],
-        {duration:540,easing:revealEase});
-    }
-  },{threshold:.12});
-  document.querySelectorAll('.brief-main, .brief-side > section, .sources').forEach(element=>briefingObserver.observe(element));
-}
 let briefingMotionFrame = 0;
-
-function scenePhase(progress, start, end) {
-  const t = Math.max(0, Math.min(1, (progress - start) / (end - start)));
-  return t*t*(3-2*t);
-}
-
 function updateBriefingMotion() {
   briefingMotionFrame = 0;
-  const scene = $('.briefing-scene'), hero = $('.hero');
-  if (!scene || !hero) return;
-  const motion = !prefersReducedMotion();
-  const control = hero.querySelector('.scene-brief');
-  if (!motion) {
-    control.inert=false;
+  const scene=$('.editorial-hero');
+  if(!scene || prefersReducedMotion()){
+    scene?.style.removeProperty('--sky-cut');
+    scene?.style.removeProperty('--sky-inset');
     return;
   }
-  const bounds = scene.getBoundingClientRect();
-  const progress = Math.min(1, Math.max(0, -bounds.top / Math.max(1, bounds.height - hero.offsetHeight)));
-  const phases = {
-    'scene-progress': progress,
-    'scene-expand': scenePhase(progress,.015,.43),
-    'scene-lens': scenePhase(progress,.055,.56),
-    'scene-tone': scenePhase(progress,.12,.42),
-    'scene-leave': scenePhase(progress,.065,.315),
-    'scene-label': scenePhase(progress,.33,.46)*(1-scenePhase(progress,.62,.74)),
-    'scene-copy': scenePhase(progress,.375,.515)*(1-scenePhase(progress,.645,.775)),
-    'scene-paper': scenePhase(progress,.67,.95),
-    'scene-coverage': scenePhase(progress,.765,.97),
-  };
-  for (const [name, value] of Object.entries(phases)) hero.style.setProperty('--'+name,value.toFixed(4));
-  control.inert=phases['scene-coverage']<.9;
+  const rect=scene.getBoundingClientRect();
+  const t=Math.max(0,Math.min(1,(12-rect.top)/Math.max(120,rect.height*.44)));
+  const eased=t*t*(3-2*t);
+  scene.style.setProperty('--sky-cut',(eased*33).toFixed(2)+'%');
+  scene.style.setProperty('--sky-inset',(eased*6).toFixed(2)+'%');
 }
 
 function queueBriefingMotion() {
@@ -451,7 +419,6 @@ window.addEventListener('resize',queueBriefingMotion,{passive:true});
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',queueBriefingMotion);
 
 function render() {
-  briefingObserver?.disconnect();
   const session = connection==='ready' ? 'On this browser' : connection==='loading' ? 'Opening archive…' : 'Storage disconnected';
   shell.innerHTML = '<header class="masthead"><a href="#briefing" class="brand" data-view="briefing"><img class="brand-logo" src="./assets/idx-weekly-logo.webp" alt="IDX Weekly" width="640" height="140"></a><button class="icon-button mobile-menu" type="button" data-action="mobile" aria-label="Open menu" aria-expanded="'+mobileOpen+'">'+icon('menu')+'</button><nav class="'+(mobileOpen?'mobile-open':'')+'" aria-label="Primary navigation">'+sections.map(([key,label])=>'<a href="#'+key+'" data-view="'+key+'" class="nav-link '+(key===view?'active':'')+'" '+(key===view?'aria-current="page"':'')+'>'+label+'<span class="nav-indicator" aria-hidden="true"></span></a>').join('')+'</nav><div class="mast-account"><span class="zone"><i></i>'+session+'</span>'+'</div></header><main id="main" class="'+(view==='briefing'?'briefing-page':'inner-page')+'">'+(connection==='error'?'<div class="warning">Storage is unavailable. <button type="button" data-action="retry">Try again</button></div>':'')+({briefing,watchlist,portfolio,valuation,settings}[view])()+'<aside class="archive-notice" aria-label="Data status">Archive &amp; official notices · Weekly updates cover selected official notices. Quotes are historical snapshots, not a live feed. Valuation outputs are illustrative, not investment advice.</aside></main>';
   for (const panel of shell.querySelectorAll('details')) {
@@ -467,10 +434,6 @@ function render() {
   if (view==='watchlist') { fillWatchCards(); fillCompanyNews(); }
   if (view==='watchlist' || view==='briefing') fillWatchPrices();
   queueBriefingMotion();
-  if (view==='briefing' && !heroSeen && connection!=='loading') {
-    heroSeen=true;
-    revealBriefingOnScroll();
-  }
 }
 
 function heading(title,description,action='') {
@@ -486,25 +449,25 @@ function longRange(period) {
 
 function briefing() {
   const p=current(), prior=previous(), periods=sorted(), pos=periods.indexOf(p);
-  const reviewed=p.items.filter(i=>i.status==='reviewed').length;
-  const monitored=p.items.filter(i=>i.status==='monitor').length;
   const listed = p.items.filter(i=>(category==='all'||i.category===category)&&(filter==='all'||i.status===filter)).sort((a,b)=>b.date.localeCompare(a.date));
-  const highlights = [...p.items].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
-  const highlightPanel = '<aside class="scene-highlights" aria-label="Developments this week"><h3>This week’s developments</h3>'
-    +(highlights.length ? '<ol>'+highlights.map(item=>'<li><span>'+esc(item.ticker)+' · '+date(item.date)+'</span><strong>'+esc(item.title)+'</strong></li>').join('')+'</ol>'
-      : '<p>No developments recorded for this period.</p>')+'</aside>';
-  return '<div class="briefing-scene"><section class="hero '+(connection==='loading'?'hero-awaiting':heroSeen?'':'hero-enter')+'" aria-label="Weekly briefing">'
-    +'<div class="hero-depth" aria-hidden="true"><div class="hero-photo"></div></div><div class="scene-paper" aria-hidden="true"></div>'
-    +'<div class="hero-content"><div class="hero-intro-copy"><div class="hero-label">INDONESIA STOCK EXCHANGE</div><h1><span class="hero-line"><span>The Weekly</span></span><span class="hero-line"><span>Briefing<span class="hero-period">.</span></span></span></h1><p>Market developments through a value investor’s lens.</p></div><time class="hero-intro-date" datetime="'+esc(p.end)+'">'+esc(longRange(p))+'</time></div>'
-    +'<div class="scene-copy" aria-hidden="true"><span>INDONESIA STOCK EXCHANGE</span><p>'+range(p)+'</p></div>'
-    +'<div class="scene-brief"><div class="hero-coverage"><div class="hero-label">'+icon('calendar',15)+' ARCHIVE · JAKARTA TIME</div><h2>'+range(p)+'</h2><p>'+(prior?'Previous week · '+range(prior):'No previous period')+'</p><div class="hero-counts"><div><strong>'+p.items.length+'</strong><small>Recorded</small></div><div><strong>'+monitored+'</strong><small>Monitoring</small></div><div><strong>'+reviewed+'</strong><small>Reviewed</small></div></div>'
-    +'<div class="hero-actions">'+button('Compare weeks','compare','hero-button','compare','aria-expanded="'+compareOpen+'" aria-controls="week-comparison"')+button('New period','new-period','hero-link','plus')+'</div></div>'+highlightPanel+'</div>'
-    +'<a href="#market-developments" class="hero-scroll">Skip to briefing</a>'
-    +'<span class="hero-progress" aria-hidden="true"></span></section></div>'
-    +'<div class="period-toolbar"><div class="period-step"><button type="button" data-action="older" class="icon-button" aria-label="Older period" '+(pos===periods.length-1?'disabled':'')+'>'+icon('left',15)+'</button><label class="period-select">'+icon('calendar',16)+'<select id="period-select" aria-label="Select coverage period">'+options(periods.map(period=>[period.id,range(period)]),p.id)+'</select></label><button type="button" data-action="newer" class="icon-button" aria-label="Newer period" '+(pos===0?'disabled':'')+'>'+icon('right',15)+'</button></div><button type="button" class="text-button" data-action="notes">'+icon('edit',15)+' Period notes</button>'+button('Edit dates','edit-period','secondary','calendar')+'</div>'
+  const currentEdition=pos===0 ? 'Latest edition' : 'From the archive';
+  return '<div class="briefing-scene editorial-scene"><section class="editorial-hero" aria-labelledby="editorial-title">'
+    +'<div class="editorial-sky" aria-hidden="true"></div>'
+    +'<div class="editorial-cover"><div class="editorial-kicker">INDONESIAN EQUITIES <span></span> WEEKLY RESEARCH</div>'
+    +'<h1 id="editorial-title">The Weekly<br>Briefing<span>.</span></h1>'
+    +'<p>Selected filings and developments from the Indonesian market.</p>'
+    +'<a href="#market-developments" class="hero-scroll editorial-read">Read the edition '+icon('arrow',17)+'</a></div>'
+    +'<span aria-hidden="true" class="editorial-caption">JAKARTA, INDONESIA</span></section></div>'
+    +'<section class="issue-heading" aria-labelledby="issue-title"><div>'
+    +'<span class="issue-kicker">'+currentEdition+' <span>·</span> Jakarta time</span>'
+    +'<h2 id="issue-title"><time datetime="'+esc(p.end)+'">'+esc(range(p))+'</time></h2>'
+    +'<p class="issue-summary">'+p.items.length+(p.items.length===1?' development':' developments')+' in this edition'+(prior?' · Previous: '+esc(range(prior)):'')+'</p></div>'
+    +'<a class="issue-jump" href="#market-developments">Market developments '+icon('down',15)+'</a></section>'
+    +'<div class="period-toolbar"><div class="period-step"><button type="button" data-action="older" class="icon-button" aria-label="Older period" '+(pos===periods.length-1?'disabled':'')+'>'+icon('left',15)+'</button><label class="period-select">'+icon('calendar',16)+'<select id="period-select" aria-label="Select coverage period">'+options(periods.map(period=>[period.id,range(period)]),p.id)+'</select></label><button type="button" data-action="newer" class="icon-button" aria-label="Newer period" '+(pos===0?'disabled':'')+'>'+icon('right',15)+'</button></div>'
+    +'<div class="issue-tools">'+button('Compare weeks','compare','text-button','','aria-expanded="'+compareOpen+'" aria-controls="week-comparison"')+button('Notes','notes','text-button')+button('Edit dates','edit-period','text-button')+button('New period','new-period','text-button')+'</div></div>'
     +(compareOpen?comparison(p,prior):'')
-    +thesisQueue(p)
     +'<div class="brief-grid" id="market-developments" tabindex="-1"><div class="brief-main"><div class="section-heading"><div><h2>Market developments</h2><p>'+listed.length+(listed.length===1?' development':' developments')+'</p></div>'+button('Add development','new-item','primary','plus')+'</div><div class="filters" aria-label="Filter by topic"><button class="chip '+(category==='all'?'on':'')+'" data-category="all" aria-pressed="'+(category==='all')+'">All</button>'+categories.map(([id,title])=>'<button class="chip '+(category===id?'on':'')+'" data-category="'+id+'" aria-pressed="'+(category===id)+'">'+title+'</button>').join('')+'</div><div class="event-list">'+(listed.length?listed.map(eventCard).join(''):'<div class="empty">'+icon('folder',25)+'<strong>No items match this filter</strong><p>Add a development from a source you have verified.</p></div>')+'</div><div class="filter-footer"><label>Status <select id="status-filter">'+options([['all','All statuses'],...Object.entries(statusLabel)],filter)+'</select></label></div></div><aside class="brief-side"><section class="panel checklist"><div class="panel-heading"><div><h3>Research checklist</h3><p>'+p.checks.length+' of '+categories.length+' topics checked</p></div><span class="glyph blue">'+icon('check',17)+'</span></div>'+[...categories].sort((a,b)=>Number(data.priorities.includes(b[0]))-Number(data.priorities.includes(a[0]))).map(([id,title,glyph,color,help])=>'<label class="check-row"><span class="glyph '+color+'">'+icon(glyph,16)+'</span><span><strong>'+title+(data.priorities.includes(id)?' <i class="priority-dot" title="Priority topic"></i>':'')+'</strong><small>'+help+'</small></span><input aria-label="'+title+' checked" type="checkbox" data-check="'+id+'" '+(p.checks.includes(id)?'checked':'')+'></label>').join('')+'</section><section class="panel side-watch"><div class="panel-heading"><div><h3>Watchlist</h3><p>'+data.watch.length+(data.watch.length===1?' stock':' stocks')+' tracked</p></div><button class="icon-button" data-action="watchlist" aria-label="Open watchlist">'+icon('arrow',17)+'</button></div>'+data.watch.map(w=>'<button class="ticker-row" data-watch-ticker="'+esc(w.ticker)+'"><span class="ticker">'+esc(w.ticker)+'</span><span>'+esc(w.name)+'</span><span class="stock-price compact" data-price-ticker="'+esc(w.ticker)+'"></span>'+icon('right',14)+'</button>').join('')+'</section></aside></div>'
+    +thesisQueue(p)
     + (p.coverage?.length ? '<section class="panel padded sources"><details><summary>Ticker coverage</summary><ul>'+p.coverage.map(entry=>'<li><strong>'+esc(entry.ticker)+'</strong> · '+esc(entry.status)+(entry.url?' · '+sourceLink(entry.source||'Source',entry.url):'')+'</li>').join('')+'</ul></details></section>' : '')
     +'<section class="sources"><div class="section-heading"><div><h2>Primary sources</h2></div></div><div class="source-grid">'+sourceList.map(([name,description,url,glyph])=>'<a class="source-card" href="'+url+'" target="_blank" rel="noopener noreferrer"><span class="glyph blue">'+icon(glyph,17)+'</span><span><strong>'+name+'</strong><small>'+description+'</small></span>'+icon('external',15)+'</a>').join('')+'</div></section>';
 }
@@ -513,8 +476,13 @@ function comparison(p, prior) {
   return '<section class="panel compare-panel" id="week-comparison"><div class="panel-heading"><div><h3>Week-over-week comparison</h3><p>Recorded items by topic</p></div></div>'+(prior?'<div class="table-scroll"><table><thead><tr><th>Topic</th><th>'+range(p)+'</th><th>'+range(prior)+'</th><th>Change</th></tr></thead><tbody>'+categories.map(([id,name])=>{const now=count(p,id), then=count(prior,id), delta=now-then;return '<tr><th>'+name+'</th><td>'+now+'</td><td>'+then+'</td><td>'+(delta>0?'+':'')+delta+'</td></tr>';}).join('')+'</tbody></table></div><div class="note-pair"><div><strong>Current period notes</strong><p>'+esc(p.notes||'No notes yet.')+'</p></div><div><strong>Previous period notes</strong><p>'+esc(prior.notes||'No notes yet.')+'</p></div></div><div class="note-pair"><div><strong>Current developments</strong>'+p.items.map(i=>'<p>'+esc(i.ticker+' · '+i.title)+'</p>').join('')+'</div><div><strong>Previous developments</strong>'+prior.items.map(i=>'<p>'+esc(i.ticker+' · '+i.title)+'</p>').join('')+'</div></div>':'<p class="muted">Add a prior period to compare coverage.</p>')+'</section>';
 }
 function eventCard(i) {
-  const [,label,glyph,color]=categories.find(c=>c[0]===i.category);
-  return '<article class="event"><div class="event-top"><div class="event-meta"><span class="glyph '+color+'">'+icon(glyph,17)+'</span><span class="tag '+color+'">'+label+'</span><span class="mini-ticker">'+esc(i.ticker)+'</span><span class="event-date">'+date(i.date)+'</span></div><button class="icon-button event-edit" data-item="'+esc(i.id)+'" aria-label="Edit '+esc(i.title)+'">'+icon('edit',16)+'</button></div><h3>'+esc(i.title)+'</h3><p class="fact-preview">'+esc(i.fact)+'</p><details><summary>Facts, analysis & impact '+icon('down',15)+'</summary><div class="event-detail"><div><strong>Facts</strong><p>'+esc(i.fact)+'</p></div><div><strong>Analysis</strong><p>'+esc(i.analysis||'No analysis yet.')+'</p></div><div class="impact"><strong>Why it matters</strong><p>'+esc(i.why||'No impact notes yet.')+'</p></div></div></details><div class="event-bottom">'+sourceLink(i.source||'Open source',i.url)+'<label class="status '+i.status+'"><span></span><select aria-label="Status '+esc(i.title)+'" data-status="'+esc(i.id)+'">'+options(Object.entries(statusLabel),i.status)+'</select></label></div></article>';
+  const [,label]=categories.find(c=>c[0]===i.category)??[null,'Disclosure'];
+  const detail=Boolean(i.analysis||i.why);
+  return '<article class="event editorial-event"><div class="event-top"><div class="event-meta"><span class="editorial-ticker">'+esc(i.ticker)+'</span><span>'+esc(label)+'</span><time class="event-date" datetime="'+esc(i.date)+'">'+esc(date(i.date))+'</time></div><button type="button" class="icon-button event-edit" data-item="'+esc(i.id)+'" aria-label="Edit '+esc(i.title)+'">'+icon('edit',16)+'</button></div><h3>'+esc(i.title)+'</h3><p class="fact-preview">'+esc(i.fact)+'</p>'
+    +(detail?'<details><summary>Context '+icon('down',15)+'</summary><div class="event-detail">'
+      +(i.analysis?'<div><strong>Analysis</strong><p>'+esc(i.analysis)+'</p></div>':'')
+      +(i.why?'<div class="impact"><strong>What to check</strong><p>'+esc(i.why)+'</p></div>':'')+'</div></details>':'')
+    +'<div class="event-bottom">'+sourceLink(i.source||'Open source',i.url)+'<label class="status '+esc(i.status)+'"><select aria-label="Status '+esc(i.title)+'" data-status="'+esc(i.id)+'">'+options(Object.entries(statusLabel),i.status)+'</select></label></div></article>';
 }
 const issuerProfiles = new Map();
 const profileRequests = new Map();
@@ -719,15 +687,16 @@ function editThesis(ticker) {
   const thesis=data.theses?.[ticker];
   const metrics=Array.from({length:3},(_,index)=>{
     const metric=thesis?.metrics[index];
-    return '<div class="fields two">'+field('Metric '+(index+1),'metric'+index,metric?.label,'text','maxlength="80"')
-      +choose('What supports your thesis?','direction'+index,[['higher','Higher'],['lower','Lower']],metric?.direction??'higher')+'</div>';
+    return '<div class="fields two thesis-metric-row">'+field('Metric '+(index+1),'metric'+index,metric?.label,'text','maxlength="80"')
+      +choose('Supports thesis','direction'+index,[['higher','When higher'],['lower','When lower']],metric?.direction??'higher')+'</div>';
   }).join('');
   openForm('thesis',ticker+' investment thesis',
     '<input type="hidden" name="ticker" value="'+esc(ticker)+'">'
     +area('Why this investment makes sense','statement',thesis?.statement,'required maxlength="1500"')
     +area('What would make you reconsider?','invalidation',thesis?.invalidation,'maxlength="800"')
-    +'<p class="field-note thesis-form-note">Track up to three metrics. If a briefing explicitly reports a move in a metric, the workspace suggests an impact based on the direction you choose.</p>'
-    +metrics);
+    +'<fieldset class="thesis-metrics"><legend>Metrics to watch</legend>'
+    +'<p class="field-note thesis-form-note">Optional. Up to three. An impact is suggested only when a briefing reports the direction of a metric.</p>'
+    +metrics+'</fieldset>');
 }
 
 function editThesisReview(item) {
@@ -1325,10 +1294,7 @@ function go(key, repaint=true) {
       {duration:380,easing:revealEase}
     );
   }
-  if (view==='briefing') {
-    reveal('.hero-content, .hero-coverage',{distance:15,duration:560});
-    revealBriefingOnScroll();
-  } else {
+  if (view!=='briefing') {
     reveal('.page-heading, .tabs, .valuation-grid > section, .portfolio-grid > section, .watch-card',
       {distance:18,duration:480,stagger:58});
   }
@@ -1342,15 +1308,9 @@ function selectPeriod(id, trigger) {
   if (!trigger) return;
   const nextTrigger = trigger==='select' ? $('#period-select') : $('[data-action="'+trigger+'"]');
   (nextTrigger?.disabled ? $('#period-select') : nextTrigger)?.focus({preventScroll:true});
-  if (!prefersReducedMotion()) {
-    const offset = trigger==='older' ? -12 : 12;
-    $('.hero-coverage')?.animate([{opacity:.45,translate:offset+'px 0'},{opacity:1,translate:'0 0'}],
-      {duration:365,easing:revealEase});
-    reveal('.event-list > *',{distance:9,duration:335,stagger:34});
-  }
 }
 document.addEventListener('click',event=>{
-  if (event.target.closest('.hero-scroll')) {
+  if (event.target.closest('.hero-scroll, .issue-jump')) {
     const developments = $('#market-developments');
     if (!developments) return;
     event.preventDefault();
@@ -1363,7 +1323,7 @@ document.addEventListener('click',event=>{
   const d=control.dataset;
   if(control.hasAttribute('data-tip')) {const open=control.getAttribute('aria-expanded')==='true';document.querySelectorAll('.help-button[aria-expanded="true"]').forEach(button=>button.setAttribute('aria-expanded','false'));control.setAttribute('aria-expanded',String(!open));if(open) control.blur();return;}
   if(d.view) {event.preventDefault();go(d.view);return;}
-  if(d.category) {if(category===d.category)return;category=d.category;render();document.querySelector('[data-category="'+category+'"]')?.focus({preventScroll:true});reveal('.event-list > *',{distance:8,duration:320,stagger:30});return;}
+  if(d.category) {if(category===d.category)return;category=d.category;render();document.querySelector('[data-category="'+category+'"]')?.focus({preventScroll:true});return;}
   if(d.val) {if(valuationTab===d.val)return;valuationTab=d.val;monteRun=null;render();displayResults();document.querySelector('[data-val="'+valuationTab+'"]')?.focus({preventScroll:true});reveal('.valuation-grid > section',{distance:12,duration:425});return;}
   if(d.item) {itemForm(current().items.find(i=>i.id===d.item));return;}
   if (d.idxStock) {
