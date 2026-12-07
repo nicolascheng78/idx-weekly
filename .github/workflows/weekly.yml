@@ -35,7 +35,7 @@ jobs:
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git add data/automated-editions.json
-            git commit -m 'Publish weekly KSEI notice archive'
+            git commit -m 'Publish weekly official notice archive'
             git push origin HEAD:main
           fi
       - name: Configure GitHub Pages

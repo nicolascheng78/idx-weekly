@@ -1,5 +1,6 @@
 """Validate and archive official KSEI cash-dividend notices; no price estimates."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from hashlib import sha256
 from html.parser import HTMLParser
@@ -12,6 +13,7 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 SOURCE = "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend?setLocale=en-US"
+UNITED_TRACTORS = "https://www.unitedtractors.com/keterbukaan-informasi/"
 OUTPUT = Path("data/automated-editions.json")
 MONTHS = {s[:3].lower():i for i,s in enumerate("January February March April May June July August September October November December".split(),1)}
 MONTHS.update({"mei":5,"agu":8,"okt":10,"des":12})
@@ -37,7 +39,7 @@ def parse_date(text):
     for fmt in ("%B %d, %Y","%d %B %Y","%d-%m-%Y","%Y-%m-%d","%b %d, %Y"):
         try:return datetime.strptime(text,fmt).date()
         except ValueError:pass
-    m=re.fullmatch(r"(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})",text)
+    m=re.fullmatch(r"(\d{1,2})\s*[-/]?\s+([A-Za-z]+)\s*[-/]?\s+(\d{4})",text)
     if m and (month:=MONTHS.get(m[2][:3].lower())):
         try:return date(int(m[3]),month,int(m[1]))
         except ValueError:pass
@@ -77,19 +79,57 @@ def parse_rows(html):
         raise ValueError("No recognizable listed-equity dividend rows; source format or access may have changed.")
     return list(notices.values())
 
-def fetch_source():
+def parse_untr(html):
+    parser=Rows();parser.feed(html);parser.close()
+    notices={}
+    for cells, links in parser.rows:
+        if len(cells)!=3 or not (published:=parse_date(cells[0])):continue
+        title=cells[1]
+        if not title or len(title)>220:continue
+        doc=None
+        for link in links:
+            url=urljoin(UNITED_TRACTORS,link)
+            u=urlsplit(url)
+            if u.scheme=="https" and u.netloc=="www.unitedtractors.com" and u.path.startswith("/wp-content/uploads/") and u.path.lower().endswith(".pdf"):
+                doc=url;break
+        if not doc:continue
+        key="untr-"+sha256(urlsplit(doc).path.encode()).hexdigest()[:14]
+        kind="dividend" if re.search(r"dividen|dividend",title,re.I) else "corporate"
+        notices[key]={"id":key,"date":published.isoformat(),"category":kind,"ticker":"UNTR",
+          "title":title,"status":"new","fact":"United Tractors posted an issuer disclosure on its official investor site.",
+          "analysis":"","why":"Open the issuer filing for the details and terms.","source":"United Tractors","url":doc}
+    if not notices:
+        raise ValueError("No recognizable official issuer disclosure rows.")
+    return list(notices.values())
+
+def fetch_source(source,expected_host):
     error=None
-    for pause in (0,3,10):
+    for pause in (0,3):
         if pause:time.sleep(pause)
         try:
-            request=Request(SOURCE,headers={"User-Agent":"IDXWeeklyArchive/1.0 (public official notice index)","Accept":"text/html","Accept-Encoding":"identity"})
-            with urlopen(request,timeout=24) as r:
-                if urlsplit(r.geturl()).netloc!="web.ksei.co.id":raise ValueError("Unexpected redirect")
+            request=Request(source,headers={"User-Agent":"IDXWeeklyArchive/1.0 (public official notice index)","Accept":"text/html","Accept-Encoding":"identity"})
+            with urlopen(request,timeout=15) as r:
+                if urlsplit(r.geturl()).hostname!=expected_host:raise ValueError("Unexpected redirect")
                 content=r.read(2_000_001)
                 if len(content)>2_000_000:raise ValueError("Unexpectedly large source document")
                 return content.decode(r.headers.get_content_charset() or "utf-8",errors="replace")
         except (OSError,ValueError) as exc:error=exc
-    raise RuntimeError("Official KSEI source did not respond") from error
+    raise RuntimeError("Official source did not respond") from error
+
+def read_official():
+    sources=[("KSEI",SOURCE,"web.ksei.co.id",parse_rows),
+             ("United Tractors",UNITED_TRACTORS,"www.unitedtractors.com",parse_untr)]
+    found=[]
+    with ThreadPoolExecutor(max_workers=len(sources)) as pool:
+        tasks=[(name,pool.submit(lambda u,h,p:p(fetch_source(u,h)),url,host,parse)) for name,url,host,parse in sources]
+        for name,task in tasks:
+            try:
+                records=task.result()
+            except (RuntimeError,ValueError) as e:print(f"::warning::{name} unavailable: {e}")
+            else:print(f"{name}: validated {len(records)} public rows.");found.extend(records)
+    if not found:
+        raise RuntimeError("No official sources responded with validated records; archive unchanged.")
+    return found
 
 def update(data, anchor):
     end=anchor-timedelta(days=(anchor.weekday()-4)%7);start=end-timedelta(days=4);week=start.isoformat()
@@ -103,7 +143,7 @@ def update(data, anchor):
     if previous:
         # Preserve notices that scrolled off the source table between reruns.
         items=sorted({e["id"]:e for e in previous["items"]+items}.values(),key=lambda n:(n["date"],n["ticker"],n["id"]))
-    edition={"id":week,"start":week,"end":end.isoformat(),"notes":"Automatically compiled from published KSEI cash-dividend notices. Not all market events are covered. No live quotes or AI analysis.","checks":[],"items":items}
+    edition={"id":week,"start":week,"end":end.isoformat(),"notes":"Compiled from official KSEI and issuer disclosures where available. Coverage is selective. No live quotes or AI analysis.","checks":[],"items":items}
     new=sorted([e for e in existing if e["id"]!=week]+[edition],key=lambda e:e["start"],reverse=True)
     if new==existing: return False
     tmp=OUTPUT.with_suffix(".tmp")
@@ -116,5 +156,5 @@ if __name__=="__main__":
     args.add_argument("--fixture",type=Path)
     args.add_argument("--as-of",type=date.fromisoformat,default=datetime.now(ZoneInfo("Asia/Jakarta")).date())
     opt=args.parse_args()
-    raw=opt.fixture.read_text() if opt.fixture else fetch_source()
-    update(parse_rows(raw),opt.as_of)
+    records=parse_rows(opt.fixture.read_text()) if opt.fixture else read_official()
+    update(records,opt.as_of)
