@@ -571,31 +571,35 @@ async function fillWatchCards() {
   }
 }
 
-// Embed the official cross-origin widget. It receives only the symbol,
-// not the local portfolio or watchlist notes.
+// Keep quote links usable even when Safari or the network blocks embeds.
 function officialQuote(ticker){
   if(!/^[A-Z]{4}$/.test(ticker)) return '';
-  const href='https://www.tradingview.com/symbols/IDX-'+ticker+'/';
+  const tv='https://www.tradingview.com/symbols/IDX-'+ticker+'/';
+  const stockbit='https://stockbit.com/symbol/'+ticker;
+  return '<div class="official-quote"><p class="quote-source">Check market price</p>'
+    +'<div class="quote-links"><a href="'+stockbit+'" rel="noopener noreferrer" target="_blank">'+ticker+' on Stockbit '+icon('external',13)+'</a>'
+    +'<a href="'+tv+'" rel="noopener noreferrer" target="_blank">TradingView '+icon('external',13)+'</a></div>'
+    +'<details class="quote-preview" name="idx-quote-preview" data-quote-symbol="'+ticker+'"><summary>Show end-of-day preview</summary>'
+    +'<p class="quote-help">If the preview fails, open either quote link above.</p></details></div>';
+}
+shell.addEventListener('toggle', event=>{
+  const panel=event.target;
+  if(!(panel instanceof HTMLElement) || !panel.matches('.quote-preview')) return;
+  if(!panel.open){panel.querySelector('iframe')?.remove();return;}
+  for(const other of shell.querySelectorAll('.quote-preview[open]')){
+    if(other!==panel){other.open=false;other.querySelector('iframe')?.remove();}
+  }
+  const ticker=panel.dataset.quoteSymbol;
+  if(!/^[A-Z]{4}$/.test(ticker) || panel.querySelector('iframe')) return;
   const config=encodeURIComponent(JSON.stringify({symbol:'IDX:'+ticker,width:'100%',height:101,colorTheme:'light',isTransparent:true}));
-  const embed='https://www.tradingview-widget.com/embed-widget/single-quote/?locale=en#'+config;
-  return '<div class="official-quote"><p class="quote-source">IDX end-of-day price</p>'
-    +'<iframe title="'+ticker+' end-of-day quote from TradingView" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" src="'+esc(embed)+'"></iframe>'
-    +'<a href="'+href+'" rel="noopener noreferrer" target="_blank">Open '+ticker+' quote on TradingView '+icon('external',13)+'</a></div>';
-}
+  const frame=document.createElement('iframe');
+  frame.title=ticker+' end-of-day quote from TradingView';
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+  frame.referrerPolicy='strict-origin';
+  frame.src='https://www.tradingview-widget.com/embed-widget/single-quote/?locale=en#'+config;
+  panel.append(frame);
+},true);
 
-const stockPriceRequests = new Map();
-function getWatchPrice(ticker) {
-  const cached = stockPriceRequests.get(ticker);
-  if (cached && cached.until > Date.now()) return cached.request;
-  const entry = {until: Date.now()+300000};
-  entry.request = fetch('/api/idx-price/'+encodeURIComponent(ticker)).then(response=>response.ok ? response.json() : null)
-    .catch(()=>null).then(price=>{
-      if (!price) entry.until=Date.now()+30000;
-      return price;
-    });
-  stockPriceRequests.set(ticker,entry);
-  return entry.request;
-}
 function fillWatchPrices() {
   for(const slot of document.querySelectorAll('[data-price-ticker]')){
     const ticker=slot.dataset.priceTicker;
