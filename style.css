@@ -654,3 +654,9 @@ main{max-width:1580px;padding:36px clamp(20px,4vw,67px) 70px}.inner-page .page-h
 }
 .archive-notice{margin:14px auto 0;max-width:1110px;padding:8px 14px;color:#465365;font-size:12px;line-height:1.4;background:#f1f2ee;border-left:3px solid #647968}.briefing-page .archive-notice{margin:18px 16px 0}.masthead .mast-account .zone{white-space:nowrap}
 
+
+/* Current end-of-day quotes are served by the official provider widget. */
+.official-quote{width:min(100%,380px);min-width:0;color:var(--desk-accent,#315240)}
+.official-quote .quote-source{margin:0 0 5px;font-size:11px;font-weight:650;letter-spacing:.045em;text-transform:uppercase}
+.official-quote iframe{display:block;width:100%;height:105px;border:0;background:transparent}
+.official-quote > a{display:inline-flex;align-items:center;gap:5px;min-height:34px;color:inherit;font-size:12px;text-underline-offset:3px}

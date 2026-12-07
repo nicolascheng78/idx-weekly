@@ -453,7 +453,7 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',queue
 function render() {
   briefingObserver?.disconnect();
   const session = connection==='ready' ? 'On this browser' : connection==='loading' ? 'Opening archive…' : 'Storage disconnected';
-  shell.innerHTML = '<header class="masthead"><a href="#briefing" class="brand" data-view="briefing"><img class="brand-logo" src="./assets/idx-weekly-logo.webp" alt="IDX Weekly" width="640" height="140"></a><button class="icon-button mobile-menu" type="button" data-action="mobile" aria-label="Open menu" aria-expanded="'+mobileOpen+'">'+icon('menu')+'</button><nav class="'+(mobileOpen?'mobile-open':'')+'" aria-label="Primary navigation">'+sections.map(([key,label])=>'<a href="#'+key+'" data-view="'+key+'" class="nav-link '+(key===view?'active':'')+'" '+(key===view?'aria-current="page"':'')+'>'+label+'<span class="nav-indicator" aria-hidden="true"></span></a>').join('')+'</nav><div class="mast-account"><span class="zone"><i></i>'+session+'</span>'+'</div></header><main id="main" class="'+(view==='briefing'?'briefing-page':'inner-page')+'">'+(connection==='error'?'<div class="warning">Storage is unavailable. <button type="button" data-action="retry">Try again</button></div>':'')+({briefing,watchlist,portfolio,valuation,settings}[view])()+'<aside class="archive-notice" aria-label="Data status">Archive &amp; official notices · Weekly updates cover selected official notices. Quotes are historical snapshots, not a live feed. Valuation outputs are illustrative, not investment advice.</aside></main>';
+  shell.innerHTML = '<header class="masthead"><a href="#briefing" class="brand" data-view="briefing"><img class="brand-logo" src="./assets/idx-weekly-logo.webp" alt="IDX Weekly" width="640" height="140"></a><button class="icon-button mobile-menu" type="button" data-action="mobile" aria-label="Open menu" aria-expanded="'+mobileOpen+'">'+icon('menu')+'</button><nav class="'+(mobileOpen?'mobile-open':'')+'" aria-label="Primary navigation">'+sections.map(([key,label])=>'<a href="#'+key+'" data-view="'+key+'" class="nav-link '+(key===view?'active':'')+'" '+(key===view?'aria-current="page"':'')+'>'+label+'<span class="nav-indicator" aria-hidden="true"></span></a>').join('')+'</nav><div class="mast-account"><span class="zone"><i></i>'+session+'</span>'+'</div></header><main id="main" class="'+(view==='briefing'?'briefing-page':'inner-page')+'">'+(connection==='error'?'<div class="warning">Storage is unavailable. <button type="button" data-action="retry">Try again</button></div>':'')+({briefing,watchlist,portfolio,valuation,settings}[view])()+'<aside class="archive-notice" aria-label="Data status">Archive &amp; official notices · Weekly updates cover selected official notices. Watchlist quotes are end-of-day data from TradingView, not live prices. Valuation outputs are illustrative, not investment advice.</aside></main>';
   for (const panel of shell.querySelectorAll('details')) {
     panel.classList.add('motion-disclosure');
     const summary = panel.querySelector(':scope > summary');
@@ -571,6 +571,18 @@ async function fillWatchCards() {
   }
 }
 
+// Embed the official cross-origin widget. It receives only the symbol,
+// not the local portfolio or watchlist notes.
+function officialQuote(ticker){
+  if(!/^[A-Z]{4}$/.test(ticker)) return '';
+  const href='https://www.tradingview.com/symbols/IDX-'+ticker+'/';
+  const config=encodeURIComponent(JSON.stringify({symbol:'IDX:'+ticker,width:'100%',height:101,colorTheme:'light',isTransparent:true}));
+  const embed='https://www.tradingview-widget.com/embed-widget/single-quote/?locale=en#'+config;
+  return '<div class="official-quote"><p class="quote-source">IDX end-of-day price</p>'
+    +'<iframe title="'+ticker+' end-of-day quote from TradingView" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" src="'+esc(embed)+'"></iframe>'
+    +'<a href="'+href+'" rel="noopener noreferrer" target="_blank">Open '+ticker+' quote on TradingView '+icon('external',13)+'</a></div>';
+}
+
 const stockPriceRequests = new Map();
 function getWatchPrice(ticker) {
   const cached = stockPriceRequests.get(ticker);
@@ -584,29 +596,14 @@ function getWatchPrice(ticker) {
   stockPriceRequests.set(ticker,entry);
   return entry.request;
 }
-async function fillWatchPrices() {
-  const slots = [...document.querySelectorAll('[data-price-ticker]')];
-  for (let i=0;i<slots.length;i+=4) {
-    await Promise.all(slots.slice(i,i+4).map(async slot=>{
-      if (!slot.isConnected) return;
-      const ticker=slot.dataset.priceTicker;
-      slot.textContent='Loading price…';
-      const quote=await getWatchPrice(ticker);
-      if (!slot.isConnected) return;
-      if (!quote?.latest) {slot.textContent='Price unavailable';return;}
-      const {latest,current,previous,change,source}=quote;
-      const historyUrl=source==='Stock Analysis' ? 'https://stockanalysis.com/quote/idx/'+ticker+'/history/' : 'https://finance.yahoo.com/quote/'+ticker+'.JK/history/';
-      const compact=slot.classList.contains('compact');
-      const timestamp=latest.time ? new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(latest.time*1000)+' WIB' : '';
-      const asOf=date(latest.date)+' '+timestamp;
-      const sign=change>0?'+':change<0?'−':'';
-      const weekly=change===null ? 'Weekly change unavailable' : sign+numeric(Math.abs(change)/previous.price*100,2)+'%';
-      const dates=change===null?'':date(previous.date)+' → '+date(current.date);
-      const period=change===null?'':dates+' · '+rp(previous.price)+' → '+rp(current.price);
-      slot.title=source+' · '+asOf+(period?' · '+period:'');
-      slot.innerHTML='<strong>'+rp(latest.price)+'</strong><small class="'+(change>0?'up':change<0?'down':'')+'">'+weekly+(compact||!period?'':' · '+period)+'</small>'
-        +(compact?'<small>'+esc(date(latest.date,true))+' · Archive</small>':'<small>'+esc(asOf)+(latest.time?' · Delayed · ':' · Archived close · ')+sourceLink(source,historyUrl)+'</small>');
-    }));
+function fillWatchPrices() {
+  for(const slot of document.querySelectorAll('[data-price-ticker]')){
+    const ticker=slot.dataset.priceTicker;
+    if(!/^[A-Z]{4}$/.test(ticker)){slot.textContent='Quote unavailable';continue;}
+    if(!slot.classList.contains('compact')){slot.innerHTML=officialQuote(ticker);continue;}
+    // The briefing's compact watch rows navigate to Watchlist instead of
+    // implying that the old stored close is still the current quote.
+    slot.innerHTML='<small>View quote</small>';
   }
 }
 
@@ -811,22 +808,11 @@ let monteRun = null;
 let valuationTicker = '';
 const valuationDrafts = new Map();
 
-async function fillValuationPrice() {
-  const form = $('#model-form');
+function fillValuationPrice() {
   const status = $('#valuation-quote');
-  if (!valuationTicker || !form || !status) return;
-  const quote = await getWatchPrice(valuationTicker);
-  if (!form.isConnected) return;
-  if (!quote?.latest) {
-    status.textContent = 'Weekly close unavailable. Enter a reference price manually.';
-    return;
-  }
-  status.textContent = 'Archived close '+rp(quote.latest.price)+' · '+date(quote.latest.date,true);
-  const market = form.elements.market;
-  if (!market.value && !Object.hasOwn(valuationDrafts.get(valuationTicker) ?? {}, 'market')) {
-    market.value = quote.latest.price;
-    displayResults();
-  }
+  if (!valuationTicker || !status || !/^[A-Z]{4}$/.test(valuationTicker)) return;
+  status.innerHTML='Enter an IDR reference price manually. '+sourceLink(
+    'View '+valuationTicker+' quote','https://www.tradingview.com/symbols/IDX-'+valuationTicker+'/');
 }
 
 function valuation() {
