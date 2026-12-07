@@ -3,7 +3,7 @@
     "id": "2026-11-30",
     "start": "2026-11-30",
     "end": "2026-12-04",
-    "notes": "Compiled from published KSEI cash-dividend notices. Not all market events are covered. No live quotes or AI analysis.",
+    "notes": "Compiled from official KSEI and issuer disclosures where available. Coverage is selective. No live quotes or AI analysis.",
     "checks": [],
     "items": [
       {
@@ -57,6 +57,19 @@
         "why": "Check the official notice for the amount and applicable market dates.",
         "source": "KSEI",
         "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+      },
+      {
+        "id": "untr-b1e5f91d62d47b",
+        "date": "2026-12-03",
+        "category": "corporate",
+        "ticker": "UNTR",
+        "title": "Keterbukaan Informasi Peningkatan Penyertaan RHE",
+        "status": "new",
+        "fact": "United Tractors posted an issuer disclosure on its official investor site.",
+        "analysis": "",
+        "why": "Open the issuer filing for the details and terms.",
+        "source": "United Tractors",
+        "url": "https://www.unitedtractors.com/wp-content/uploads/2026/12/IDN-KI-Peningkatan-Penyertaan-RHE-sign.pdf"
       },
       {
         "id": "ksei-e60c1db5defa7e",
