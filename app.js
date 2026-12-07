@@ -571,34 +571,36 @@ async function fillWatchCards() {
   }
 }
 
-// Keep quote links usable even when Safari or the network blocks embeds.
+// Dated, independently checked closes remain visible without the quote provider.
+// These reference points are not live data and never feed portfolio calculations.
+const knownCloses = Object.freeze({
+  BBCA:[6100,'2026-12-04','https://jalavest.com/stocks/bbca','Jalavest'],
+  BBRI:[3100,'2026-12-04','https://investsaham.com/ihsg/stocks/BBRI','InvestSaham'],
+  BMRI:[4000,'2026-12-04','https://jalavest.com/stocks/bmri','Jalavest'],
+  UNTR:[24575,'2026-12-04','https://saham.ijoy.co.id/saham/UNTR','JOY'],
+  ITMG:[24950,'2026-12-04','https://saham.ijoy.co.id/saham/ITMG','JOY']
+});
 function officialQuote(ticker){
-  if(!/^[A-Z]{4}$/.test(ticker)) return '';
+  if (!/^[A-Z]{4}$/.test(ticker)) return '';
   const tv='https://www.tradingview.com/symbols/IDX-'+ticker+'/';
   const stockbit='https://stockbit.com/symbol/'+ticker;
-  return '<div class="official-quote"><p class="quote-source">Check market price</p>'
-    +'<div class="quote-links"><a href="'+stockbit+'" rel="noopener noreferrer" target="_blank">'+ticker+' on Stockbit '+icon('external',13)+'</a>'
-    +'<a href="'+tv+'" rel="noopener noreferrer" target="_blank">TradingView '+icon('external',13)+'</a></div>'
-    +'<details class="quote-preview" name="idx-quote-preview" data-quote-symbol="'+ticker+'"><summary>Show end-of-day preview</summary>'
-    +'<p class="quote-help">If the preview fails, open either quote link above.</p></details></div>';
+  const close=knownCloses[ticker];
+  const date=close ? new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(close[1]+'T00:00:00Z')) : '';
+  const archived=close && Date.now()-Date.parse(close[1]+'T00:00:00+07:00')>7*86400000;
+  const reference=close ? '<div class="quote-reference"><strong>Rp'+new Intl.NumberFormat('id-ID').format(close[0])+'</strong><small>'
+      +(archived?'Archived close':'Verified close')+' · '+date+' · <a href="'+close[2]+'" target="_blank" rel="noopener noreferrer">'+close[3]+'</a></small></div>' : '';
+  // Match the official Single Ticker initializer; use a cross-origin frame
+  // so the provider cannot access local notes, theses or holdings.
+  const config=encodeURIComponent(JSON.stringify({
+    symbol:'IDX:'+ticker,width:'100%',height:69,colorTheme:'light',isTransparent:true,
+    utm_source:location.hostname,utm_medium:'widget_new',utm_campaign:'single-quote',
+    'page-uri':location.host+location.pathname
+  }));
+  return '<div class="official-quote">'+reference+'<p class="quote-source">Automatic end-of-day quote</p>'
+    +'<iframe title="'+ticker+' end-of-day quote from TradingView" loading="lazy" scrolling="no" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin" src="https://www.tradingview-widget.com/embed-widget/single-quote/?locale=en#'+config+'"></iframe>'
+    +'<div class="quote-links"><a href="'+tv+'" rel="noopener noreferrer" target="_blank">TradingView '+icon('external',13)+'</a>'
+    +'<a href="'+stockbit+'" rel="noopener noreferrer" target="_blank">Stockbit '+icon('external',13)+'</a></div></div>';
 }
-shell.addEventListener('toggle', event=>{
-  const panel=event.target;
-  if(!(panel instanceof HTMLElement) || !panel.matches('.quote-preview')) return;
-  if(!panel.open){panel.querySelector('iframe')?.remove();return;}
-  for(const other of shell.querySelectorAll('.quote-preview[open]')){
-    if(other!==panel){other.open=false;other.querySelector('iframe')?.remove();}
-  }
-  const ticker=panel.dataset.quoteSymbol;
-  if(!/^[A-Z]{4}$/.test(ticker) || panel.querySelector('iframe')) return;
-  const config=encodeURIComponent(JSON.stringify({symbol:'IDX:'+ticker,width:'100%',height:101,colorTheme:'light',isTransparent:true}));
-  const frame=document.createElement('iframe');
-  frame.title=ticker+' end-of-day quote from TradingView';
-  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-  frame.referrerPolicy='strict-origin';
-  frame.src='https://www.tradingview-widget.com/embed-widget/single-quote/?locale=en#'+config;
-  panel.append(frame);
-},true);
 
 function fillWatchPrices() {
   for(const slot of document.querySelectorAll('[data-price-ticker]')){
