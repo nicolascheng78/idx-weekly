@@ -360,7 +360,7 @@ const rp = (n,d=0) => 'Rp'+numeric(n,d);
 const statusLabel = {new:'Unreviewed',monitor:'Monitor',reviewed:'Reviewed'};
 const sections = [['briefing','Weekly briefing','grid'],['watchlist','Watchlist','watch'],['portfolio','Portfolio','brief'],['valuation','Valuation lab','chart'],['settings','Settings','sliders']];
 let data = structuredClone(seed), revision = 0, connection = 'loading', saving = false;
-let view = 'briefing', category = 'all', filter = 'all', selected = seed.periods[0].id;
+let view = 'briefing', category = 'all', filter = 'all', selected = '';
 let heroSeen = false;
 let compareOpen = false, mobileOpen = false, valuationTab = 'dcf', holdingSelected = '', toastTimer;
 
@@ -1273,7 +1273,7 @@ async function load() {
   } catch {connection='error';}
   const previousLatest = sorted()[0]?.id;
   mergeWeeklyEditions(data,await publicEditions);
-  if (selected===previousLatest) selected=sorted()[0]?.id;
+  if (!selected || selected===previousLatest || !data.periods.some(period=>period.id===selected)) selected=sorted()[0]?.id;
   render(); displayResults(); displayAverage();
 }
 async function commit(mutate,message,onSuccess) {
