@@ -3,7 +3,7 @@
     "id": "2026-12-07",
     "start": "2026-12-07",
     "end": "2026-12-11",
-    "notes": "Compiled from the official KSEI cash dividend index. Coverage is selective. No live quotes or AI analysis.",
+    "notes": "Compiled from official KSEI and issuer disclosures where available. Coverage is selective. No live quotes or AI analysis.",
     "checks": [],
     "items": [
       {
@@ -13,11 +13,11 @@
         "ticker": "BSBK",
         "title": "BSBK · Cash dividend notice",
         "status": "new",
-        "fact": "KSEI published an interim cash dividend schedule for BSBK. Reference: KSEI-29676/JKU/1226.",
+        "fact": "KSEI published a cash dividend schedule for BSBK. Reference: KSEI-29676/JKU/1226.",
         "analysis": "",
         "why": "Check the official notice for the amount and applicable market dates.",
         "source": "KSEI",
-        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+        "url": "https://web.ksei.co.id/Announcement/Files/BSBK_DIV_20261218_ENG.pdf"
       },
       {
         "id": "ksei-04df20191e9f8a",
@@ -26,11 +26,11 @@
         "ticker": "CFIN",
         "title": "CFIN · Cash dividend notice",
         "status": "new",
-        "fact": "KSEI published an interim cash dividend schedule for CFIN. Reference: KSEI-29678/JKU/1226.",
+        "fact": "KSEI published a cash dividend schedule for CFIN. Reference: KSEI-29678/JKU/1226.",
         "analysis": "",
         "why": "Check the official notice for the amount and applicable market dates.",
         "source": "KSEI",
-        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+        "url": "https://web.ksei.co.id/Announcement/Files/CFIN_DIV_20261216_ENG.pdf"
       },
       {
         "id": "ksei-32848c36eba377",
@@ -39,11 +39,11 @@
         "ticker": "ARCI",
         "title": "ARCI · Cash dividend notice",
         "status": "new",
-        "fact": "KSEI published an interim cash dividend schedule for ARCI. Reference: KSEI-29727/JKU/1226.",
+        "fact": "KSEI published a cash dividend schedule for ARCI. Reference: KSEI-29727/JKU/1226.",
         "analysis": "",
         "why": "Check the official notice for the amount and applicable market dates.",
         "source": "KSEI",
-        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+        "url": "https://web.ksei.co.id/Announcement/Files/ARCI_DIV_20261217_ENG.pdf"
       },
       {
         "id": "ksei-58e90a53113b91",
@@ -52,11 +52,11 @@
         "ticker": "SKRN",
         "title": "SKRN · Cash dividend notice",
         "status": "new",
-        "fact": "KSEI published an interim cash dividend schedule for SKRN. Reference: KSEI-29723/JKU/1226.",
+        "fact": "KSEI published a cash dividend schedule for SKRN. Reference: KSEI-29723/JKU/1226.",
         "analysis": "",
         "why": "Check the official notice for the amount and applicable market dates.",
         "source": "KSEI",
-        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+        "url": "https://web.ksei.co.id/Announcement/Files/SKRN_DIV_20261217_ENG.pdf"
       },
       {
         "id": "ksei-988f6e1a581ba6",
@@ -65,11 +65,11 @@
         "ticker": "TOWR",
         "title": "TOWR · Cash dividend notice",
         "status": "new",
-        "fact": "KSEI published an interim cash dividend schedule for TOWR. Reference: KSEI-29797/JKU/1226.",
+        "fact": "KSEI published a cash dividend schedule for TOWR. Reference: KSEI-29797/JKU/1226.",
         "analysis": "",
         "why": "Check the official notice for the amount and applicable market dates.",
         "source": "KSEI",
-        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+        "url": "https://web.ksei.co.id/Announcement/Files/TOWR_DIV_20261218_ENG.pdf"
       },
       {
         "id": "ksei-19275cbb3dccf7",
@@ -78,11 +78,11 @@
         "ticker": "GEMS",
         "title": "GEMS · Cash dividend notice",
         "status": "new",
-        "fact": "KSEI published an interim cash dividend schedule for GEMS. Reference: KSEI-29915/JKU/1226.",
+        "fact": "KSEI published a cash dividend schedule for GEMS. Reference: KSEI-29915/JKU/1226.",
         "analysis": "",
         "why": "Check the official notice for the amount and applicable market dates.",
         "source": "KSEI",
-        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+        "url": "https://web.ksei.co.id/Announcement/Files/GEMS_DIV_20261221_ENG.pdf"
       },
       {
         "id": "ksei-0f6df98a3e34af",
@@ -91,11 +91,11 @@
         "ticker": "CITA",
         "title": "CITA · Cash dividend notice",
         "status": "new",
-        "fact": "KSEI published an interim cash dividend schedule for CITA. Reference: KSEI-30015/JKU/1226.",
+        "fact": "KSEI published a cash dividend schedule for CITA. Reference: KSEI-30015/JKU/1226.",
         "analysis": "",
         "why": "Check the official notice for the amount and applicable market dates.",
         "source": "KSEI",
-        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+        "url": "https://web.ksei.co.id/Announcement/Files/CITA_DIV_20261222_ENG.pdf"
       },
       {
         "id": "ksei-32d53fdc0882fd",
@@ -104,11 +104,11 @@
         "ticker": "NCKL",
         "title": "NCKL · Cash dividend notice",
         "status": "new",
-        "fact": "KSEI published an interim cash dividend schedule for NCKL. Reference: KSEI-30017/JKU/1226.",
+        "fact": "KSEI published a cash dividend schedule for NCKL. Reference: KSEI-30017/JKU/1226.",
         "analysis": "",
         "why": "Check the official notice for the amount and applicable market dates.",
         "source": "KSEI",
-        "url": "https://web.ksei.co.id/publications/corporate-action-schedules/cash-dividend"
+        "url": "https://web.ksei.co.id/Announcement/Files/NCKL_DIV_20261222_ENG.pdf"
       }
     ]
   },
